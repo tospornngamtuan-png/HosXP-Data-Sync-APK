@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111317">
+  <meta name="description" content="HOSxP Data Sync and OPD monitoring dashboard for Pathiu Hospital">
+  <title>Hosxp Data Sync · Pathiu Hospital</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, "Noto Sans Thai", Tahoma, sans-serif;
+      background: #111317;
+      color: #e5e8ee;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      --bg: #111317;
+      --panel: #1e2229;
+      --panel-raised: #242a33;
+      --line: #3d444f;
+      --text: #e5e8ee;
+      --muted: #aab3c0;
+      --teal: #44cd9e;
+      --blue: #53a0f4;
+      --red: #ff6969;
+      --amber: #f2b84b;
+    }
+
+    * { box-sizing: border-box; }
+    body { min-width: 320px; min-height: 100vh; margin: 0; background: var(--bg); }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    [hidden] { display: none !important; }
+
+    .app { min-height: 100vh; display: flex; flex-direction: column; }
+    .topbar {
+      position: sticky; z-index: 3; top: 0; display: flex; min-height: 68px;
+      align-items: center; justify-content: space-between; gap: 18px;
+      padding: 10px clamp(16px, 4vw, 52px); border-bottom: 1px solid var(--line);
+      background: rgba(17, 19, 23, .94); backdrop-filter: blur(16px);
+    }
+
+    .brand { display: flex; min-width: 0; align-items: center; gap: 12px; }
+    .brand img { width: 40px; height: 40px; border-radius: 12px; }
+    .brand-mark { display: grid; width: 40px; height: 40px; flex: 0 0 auto; place-items: center; border: 1px solid #3d596b; border-radius: 12px; color: #79c8ff; font-size: 23px; font-weight: 800; }
+    .brand strong { display: block; font-size: 13px; letter-spacing: .07em; }
+    .brand span { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .top-actions, .button-row { display: flex; align-items: center; gap: 9px; }
+
+    .button {
+      display: inline-flex; min-height: 40px; align-items: center; justify-content: center;
+      gap: 8px; padding: 0 13px; border: 1px solid var(--line); border-radius: 9px;
+      background: #242a33; color: var(--text); cursor: pointer; text-decoration: none;
+      transition: border-color .15s ease, background .15s ease;
+    }
+    .button:hover { border-color: #657181; background: #2b333f; }
+    .button.primary { border-color: #258d72; background: #176d58; }
+    .button.primary:hover { background: #1b8066; }
+    .button.danger { color: #ff9999; }
+    .button.small { min-height: 34px; padding: 0 10px; font-size: 12px; }
+    .button:disabled { opacity: .55; cursor: wait; }
+
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid #69c6ff; outline-offset: 2px;
+    }
+
+    main { width: min(100%, 1600px); flex: 1; align-self: center; padding: 28px clamp(16px, 4vw, 52px); }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 20px; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 6px; font-size: clamp(22px, 3vw, 30px); letter-spacing: -.02em; }
+    h2 { font-size: 18px; }
+    h3 { font-size: 15px; }
+    .subtitle, .muted { color: var(--muted); }
+    .subtitle { margin: 0; font-size: 13px; }
+
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 7px 11px;
+      border: 1px solid var(--line); border-radius: 999px; color: var(--muted);
+      font-size: 12px; white-space: nowrap;
+    }
+    .status-pill::before { width: 7px; height: 7px; border-radius: 50%; background: #74808f; content: ""; }
+    .status-pill.ok { border-color: rgba(68,205,158,.34); color: #9ce8cb; }
+    .status-pill.ok::before { background: var(--teal); box-shadow: 0 0 10px rgba(68,205,158,.5); }
+    .status-pill.error { border-color: rgba(255,105,105,.35); color: #ffaaaa; }
+    .status-pill.error::before { background: var(--red); }
+
+    .card {
+      border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, .09);
+    }
+    .home-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .dashboard-card {
+      min-height: 160px; padding: 21px; cursor: pointer;
+      width: 100%; color: var(--text); font: inherit; text-align: left;
+      transition: transform .15s ease, border-color .15s ease, background .15s ease;
+    }
+    .dashboard-card:hover { transform: translateY(-2px); border-color: #647181; background: #222832; }
+    .dashboard-card .number { color: var(--teal); font-size: 12px; font-weight: 750; }
+    .dashboard-card.opd .number { color: var(--blue); }
+    .dashboard-card h2 { margin: 18px 0 6px; }
+    .dashboard-card p { margin: 0; color: var(--muted); font-size: 13px; }
+    .dashboard-card .arrow { float: right; color: var(--teal); font-size: 22px; }
+
+    .home-info { margin-top: 14px; padding: 18px 20px; }
+    .home-info-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .home-info h2 { margin: 0; font-size: 15px; }
+    .connection-details { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 13px; color: var(--muted); font-size: 12px; }
+    .connection-details strong { color: var(--text); font-weight: 550; }
+
+    .dashboard-toolbar { display: flex; align-items: center; gap: 8px; }
+    .select, .field input, .field select {
+      height: 40px; padding: 0 10px; border: 1px solid var(--line);
+      border-radius: 8px; background: #15191f; color: var(--text);
+    }
+    .select { min-width: 100px; }
+    .data-state { margin: 0 0 13px; color: var(--muted); font-size: 12px; }
+    .data-state.error { color: #ff9999; }
+    .data-state.success { color: #9ce8cb; }
+
+    .metric-grid { display: grid; grid-template-columns: repeat(5, minmax(145px, 1fr)); gap: 10px; }
+    .metric-card { min-height: 108px; padding: 16px; border-left: 3px solid var(--accent, var(--teal)); }
+    .metric-label { min-height: 34px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .metric-value { margin-top: 9px; color: var(--accent, var(--teal)); font-size: 23px; font-weight: 720; letter-spacing: -.02em; }
+    .pair-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .pair-card { padding: 15px; }
+    .pair-card h3 { margin-bottom: 12px; color: var(--muted); font-size: 12px; font-weight: 550; }
+    .pair-values { display: flex; flex-wrap: wrap; gap: 9px 18px; }
+    .pair-value { display: flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--muted); }
+    .pair-value strong { color: var(--text); font-size: 18px; }
+
+    .chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+    .chart-card { min-width: 0; padding: 17px; }
+    .chart-card h2 { margin: 0 0 15px; font-size: 14px; }
+    .chart-list { display: grid; gap: 11px; }
+    .bar-row { display: grid; grid-template-columns: minmax(80px, 1.1fr) minmax(50px, 2fr) 60px; align-items: center; gap: 9px; }
+    .bar-label { overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-track { height: 10px; overflow: hidden; border-radius: 6px; background: #343a44; }
+    .bar-fill { height: 100%; min-width: 3px; border-radius: inherit; background: var(--bar-color, var(--blue)); }
+    .bar-value { color: #d6b4ed; font-size: 11px; font-weight: 650; text-align: right; }
+    .empty-chart { color: var(--muted); font-size: 12px; }
+
+    .sync-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); }
+    .sync-table { width: 100%; min-width: 680px; border-collapse: collapse; }
+    .sync-table th, .sync-table td { padding: 11px 14px; border-bottom: 1px solid rgba(125, 137, 153, .17); text-align: left; }
+    .sync-table thead th { position: sticky; top: 0; background: #252b34; color: var(--muted); font-size: 11px; font-weight: 650; }
+    .sync-table tbody th { min-width: 170px; color: #d1d7e0; font-size: 12px; font-weight: 550; }
+    .sync-table tbody td { color: var(--muted); font-size: 12px; }
+    .sync-table tbody tr:last-child th, .sync-table tbody tr:last-child td { border-bottom: 0; }
+    .sync-table .section-row th { padding-top: 16px; background: #191d23; color: var(--text); font-size: 11px; font-weight: 750; }
+    .sync-table .section-row td { background: #191d23; }
+    .sync-table .match { color: var(--teal); }
+    .sync-table .mismatch, .sync-table .offline { color: var(--red); }
+    .source-heading { display: grid; gap: 4px; }
+    .source-heading small { color: var(--muted); font-size: 10px; font-weight: 400; }
+    .source-heading .source-state { color: var(--teal); font-size: 10px; }
+    .source-heading .source-state.offline { color: var(--red); }
+
+    .callout { padding: 24px; text-align: center; }
+    .callout h2 { margin: 0 0 8px; }
+    .callout p { max-width: 560px; margin: 0 auto 16px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+
+    .overlay {
+      position: fixed; z-index: 10; inset: 0; display: grid; place-items: center;
+      overflow-y: auto; padding: 20px; background: rgba(5, 8, 12, .78); backdrop-filter: blur(6px);
+    }
+    .modal {
+      width: min(100%, 680px); max-height: min(92vh, 920px); overflow: auto;
+      border: 1px solid #4a5360; border-radius: 14px; background: #1a1e25;
+      box-shadow: 0 24px 90px rgba(0,0,0,.55);
+    }
+    .modal.narrow { width: min(100%, 440px); }
+    .modal-head { position: sticky; z-index: 1; top: 0; padding: 19px 22px 14px; border-bottom: 1px solid var(--line); background: #1a1e25; }
+    .modal-head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .modal-head h2 { margin: 0; font-size: 18px; }
+    .modal-head p { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .modal-body { display: grid; gap: 16px; padding: 17px 22px 22px; }
+    .settings-section { display: grid; gap: 12px; padding: 15px; border: 1px solid var(--line); border-radius: 10px; background: #20252d; }
+    .settings-section h3 { margin: 0; }
+    .settings-section > p { margin: -5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+    .field { display: grid; min-width: 0; gap: 6px; }
+    .field.wide { grid-column: 1 / -1; }
+    .field label { color: #d3d9e2; font-size: 12px; font-weight: 650; }
+    .field input, .field select { width: 100%; }
+    .field input::placeholder { color: #768190; }
+    .field small { color: #8e99a8; font-size: 10px; line-height: 1.5; }
+    .check-row { display: flex; align-items: flex-start; gap: 9px; color: #d3d9e2; font-size: 12px; line-height: 1.55; }
+    .check-row input { margin-top: 3px; accent-color: var(--teal); }
+    .notice { padding: 11px 12px; border: 1px solid rgba(83,160,244,.25); border-radius: 8px; background: rgba(83,160,244,.08); color: #bdcce0; font-size: 11px; line-height: 1.65; }
+    .form-message { min-height: 18px; margin: 0; color: var(--muted); font-size: 12px; }
+    .form-message.error { color: #ff9999; }
+    .form-message.success { color: #9ce8cb; }
+    .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 9px; }
+
+    .source-list { display: grid; gap: 8px; }
+    .source-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px; border: 1px solid var(--line); border-radius: 8px; background: #191d23; }
+    .source-item strong { display: block; font-size: 12px; }
+    .source-item span { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .source-actions { display: flex; flex: 0 0 auto; gap: 6px; }
+
+    .login-card { width: min(100%, 420px); padding: 24px; }
+    .login-card h1 { margin-bottom: 7px; font-size: 23px; }
+    .login-card p { margin-bottom: 18px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .login-card form { display: grid; gap: 13px; }
+    .login-card input { width: 100%; height: 44px; padding: 0 11px; border: 1px solid var(--line); border-radius: 8px; background: #15191f; color: var(--text); }
+    .login-card .button { width: 100%; }
+
+    footer { display: flex; justify-content: space-between; gap: 12px; padding: 15px clamp(16px, 4vw, 52px); border-top: 1px solid rgba(125,137,153,.14); color: #818b99; font-size: 10px; }
+
+    @media (max-width: 920px) {
+      .metric-grid { grid-template-columns: repeat(3, minmax(135px, 1fr)); }
+      .pair-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 620px) {
+      .topbar { min-height: 62px; }
+      .brand img { width: 36px; height: 36px; }
+      .brand span { display: none; }
+      .top-actions .button span { display: none; }
+      main { padding-top: 20px; }
+      .page-heading { align-items: flex-start; flex-direction: column; }
+      .home-grid, .chart-grid { grid-template-columns: 1fr; }
+      .dashboard-card { min-height: 135px; }
+      .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metric-card { min-height: 100px; padding: 13px; }
+      .metric-value { font-size: 20px; }
+      .dashboard-toolbar { width: 100%; justify-content: flex-end; }
+      .field-grid { grid-template-columns: 1fr; }
+      .field.wide { grid-column: auto; }
+      .modal-head { padding: 17px 16px 13px; }
+      .modal-body { padding: 14px 16px 18px; }
+      .settings-section { padding: 12px; }
+      footer { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">+</div>
+        <div><strong>PATHIU HOSPITAL</strong><span>HOSxP · MySQL Monitor</span></div>
+      </div>
+      <div class="top-actions">
+        <button class="button small" id="settingsButton" type="button">⚙ <span>ตั้งค่าฐานข้อมูล</span></button>
+        <button class="button small" id="logoutButton" type="button">⇥ <span>ออกจากระบบ</span></button>
+      </div>
+    </header>
+
+    <main>
+      <section id="homeView">
+        <div class="page-heading">
+          <div><h1>Hosxp Data Sync</h1><p class="subtitle">ปะทิว · MySQL · สถานะข้อมูลจริงจากฐานข้อมูล</p></div>
+          <span class="status-pill" id="homeStatus">กำลังตรวจสอบการตั้งค่า</span>
+        </div>
+        <div class="home-grid">
+          <button class="card dashboard-card" data-dashboard="sync" type="button">
+            <span class="number">01 <span class="arrow">›</span></span>
+            <h2>HOSxP Data Sync Status</h2>
+            <p>เปรียบเทียบจำนวนข้อมูลระหว่าง Master / Slave</p>
+          </button>
+          <button class="card dashboard-card opd" data-dashboard="opd" type="button">
+            <span class="number">02 <span class="arrow">›</span></span>
+            <h2>OPD Pathiu</h2>
+            <p>ยอดผู้ป่วยและสถิติโรงพยาบาลจากฐานข้อมูลวันนี้</p>
+          </button>
+        </div>
+        <section class="card home-info">
+          <div class="home-info-header">
+            <h2>การเชื่อมต่อฐานข้อมูล</h2>
+            <button class="button small" id="homeSettingsButton" type="button">แก้ไข</button>
+          </div>
+          <div class="connection-details" id="connectionDetails"></div>
+        </section>
+      </section>
+
+      <section id="dashboardView" hidden>
+        <div class="page-heading">
+          <div>
+            <h1 id="dashboardTitle"></h1>
+            <p class="subtitle" id="dashboardSubtitle"></p>
+          </div>
+          <div class="dashboard-toolbar">
+            <select class="select" id="refreshSelect" aria-label="รอบรีเฟรช">
+              <option value="1">ทุก 1 นาที</option>
+              <option value="5">ทุก 5 นาที</option>
+              <option value="10">ทุก 10 นาที</option>
+              <option value="15">ทุก 15 นาที</option>
+              <option value="30">ทุก 30 นาที</option>
+            </select>
+            <button class="button small" id="refreshButton" type="button">↻ รีเฟรช</button>
+            <button class="button small" id="backButton" type="button">‹ หน้าหลัก</button>
+          </div>
+        </div>
+        <p class="data-state" id="dashboardState" role="status"></p>
+        <div id="dashboardContent"></div>
+      </section>
+    </main>
+
+    <footer><span>เชื่อมต่อฐานข้อมูลผ่าน PHP API · ไม่ส่งรหัสผ่านไปยังเบราว์เซอร์</span><span>Pathiu Hospital · HOSxP</span></footer>
+  </div>
+
+  <section class="overlay" id="loginGate" hidden>
+    <div class="card login-card">
+      <div class="brand" style="margin-bottom:18px">
+        <div class="brand-mark" aria-hidden="true" style="display:grid;width:40px;height:40px;place-items:center;border:1px solid #3d596b;border-radius:12px;color:#79c8ff">+</div>
+        <div><strong>PATHIU HOSPITAL</strong><span>HOSxP · MySQL Monitor</span></div>
+      </div>
+      <h1 id="loginTitle">เข้าสู่ระบบ</h1>
+      <p id="loginDescription">กรอกรหัสผ่านเว็บที่ตั้งไว้บนเซิร์ฟเวอร์ เพื่อเข้าดูข้อมูลสถานะฐานข้อมูล</p>
+      <form id="loginForm">
+        <div class="field"><label for="loginPassword">รหัสผ่านเว็บ</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
+        <p class="form-message" id="loginMessage" role="alert"></p>
+        <button class="button primary" type="submit">เข้าสู่ระบบ</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="overlay" id="setupGate" hidden>
+    <div class="card login-card">
+      <h1>ต้องตั้งค่า PHP ก่อน</h1>
+      <p id="setupMessage">ยังไม่ได้กำหนดรหัสผ่านเว็บและกุญแจเข้ารหัสบนเซิร์ฟเวอร์</p>
+      <div class="notice">ทำตาม README ในโฟลเดอร์ web-dashboard แล้วสร้าง app-config.php ไว้นอก public ก่อนเปิดหน้าเว็บ ห้ามวางไฟล์ config หรือ storage ใน document root</div>
+    </div>
+  </section>
+
+  <section class="overlay" id="settingsOverlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-head">
+        <div class="modal-head-row">
+          <h2 id="settingsTitle">ตั้งค่าฐานข้อมูล</h2>
+          <button class="button small" id="closeSettings" type="button" aria-label="ปิด">ปิด</button>
+        </div>
+        <p>กรอก MySQL/MariaDB ที่ PHP server เข้าถึงได้ ใช้บัญชีแบบอ่านอย่างเดียวและเครือข่าย LAN/VPN</p>
+      </div>
+      <div class="modal-body">
+        <form id="settingsForm" class="settings-section">
+          <h3>ฐานข้อมูลหลัก · OPD Pathiu</h3>
+          <p>แสดงจำนวนผู้รับบริการ ค่าใช้จ่าย และสถิติ OPD/IPD ตาม SQL ในแอป Android</p>
+          <div class="field-grid">
+            <div class="field"><label for="mainHost">Host / IP</label><input id="mainHost" name="host" placeholder="เช่น 192.168.1.253"></div>
+            <div class="field"><label for="mainPort">Port</label><input id="mainPort" name="port" value="3306" inputmode="numeric"></div>
+            <div class="field"><label for="mainDatabase">Database</label><input id="mainDatabase" name="database" value="hos"></div>
+            <div class="field"><label for="mainUsername">Username</label><input id="mainUsername" name="username" autocomplete="username"></div>
+            <div class="field wide"><label for="mainPassword">Password</label><input id="mainPassword" name="password" type="password" autocomplete="new-password" placeholder="เว้นว่างไว้เพื่อใช้รหัสผ่านที่บันทึกไว้"></div>
+            <div class="field wide"><label for="mainTlsCa">ไฟล์ TLS CA (ถ้ามี)</label><input id="mainTlsCa" name="tlsCa" placeholder="/path/to/mysql-ca.pem"><small>เป็นตำแหน่งไฟล์บน PHP server ไม่ใช่ไฟล์ในเบราว์เซอร์</small></div>
+          </div>
+          <label class="check-row"><input id="mainTls" type="checkbox" checked><span>ใช้ TLS เมื่อกำหนดใบรับรอง CA (แนะนำ)</span></label>
+          <div class="button-row"><button class="button small" id="testMainButton" type="button">ทดสอบการเชื่อมต่อ</button><p class="form-message" id="mainTestMessage" role="status"></p></div>
+          <div class="notice">รหัสผ่านถูกเข้ารหัส AES-256-GCM บนเซิร์ฟเวอร์ และไม่ถูกส่งกลับไปแสดงในหน้าเว็บ ต้องใช้งานผ่าน HTTPS เมื่อเผยแพร่ออนไลน์</div>
+
+          <div class="settings-section">
+            <div class="home-info-header"><h3>ฐานข้อมูลสำหรับ Sync</h3><button class="button small" id="addSourceButton" type="button">＋ เพิ่มฐาน</button></div>
+            <p>เพิ่ม Master/Slave เพื่อเปรียบเทียบจำนวนข้อมูลจริง 13 ตารางและสถานะ Binary Log</p>
+            <div class="source-list" id="sourceList"></div>
+          </div>
+
+          <div class="field">
+            <label for="settingsRefresh">รีเฟรชอัตโนมัติขณะเปิด Dashboard</label>
+            <select id="settingsRefresh">
+              <option value="1">ทุก 1 นาที</option><option value="5">ทุก 5 นาที</option>
+              <option value="10">ทุก 10 นาที</option><option value="15">ทุก 15 นาที</option>
+              <option value="30">ทุก 30 นาที</option>
+            </select>
+          </div>
+          <p class="form-message" id="settingsMessage" role="status"></p>
+          <div class="modal-actions">
+            <button class="button" id="cancelSettings" type="button">ยกเลิก</button>
+            <button class="button primary" type="submit">บันทึกการตั้งค่า</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="overlay" id="sourceOverlay" hidden>
+    <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="sourceTitle">
+      <div class="modal-head">
+        <div class="modal-head-row"><h2 id="sourceTitle">เพิ่มฐานข้อมูล Sync</h2><button class="button small" id="closeSource" type="button">ปิด</button></div>
+        <p>ตั้งชื่อเครื่อง เช่น Master, Slave 1 หรือ Slave 2</p>
+      </div>
+      <form class="modal-body" id="sourceForm">
+        <div class="field"><label for="sourceName">ชื่อเครื่อง</label><input id="sourceName" required maxlength="60" placeholder="เช่น Master"></div>
+        <div class="field-grid">
+          <div class="field"><label for="sourceHost">Host / IP</label><input id="sourceHost" required placeholder="เช่น 192.168.1.253"></div>
+          <div class="field"><label for="sourcePort">Port</label><input id="sourcePort" required inputmode="numeric" value="3306"></div>
+          <div class="field"><label for="sourceDatabase">Database</label><input id="sourceDatabase" required value="hos"></div>
+          <div class="field"><label for="sourceUsername">Username</label><input id="sourceUsername" required autocomplete="username"></div>
+          <div class="field wide"><label for="sourcePassword">Password</label><input id="sourcePassword" type="password" autocomplete="new-password" placeholder="เว้นว่างเพื่อใช้รหัสฐานหลัก/รหัสเดิม"></div>
+          <div class="field wide"><label for="sourceTlsCa">ไฟล์ TLS CA (ถ้ามี)</label><input id="sourceTlsCa" placeholder="/path/to/mysql-ca.pem"></div>
+        </div>
+        <label class="check-row"><input id="sourceTls" type="checkbox" checked><span>ใช้ TLS เมื่อกำหนดใบรับรอง CA</span></label>
+        <p class="form-message" id="sourceMessage" role="status"></p>
+        <div class="modal-actions">
+          <button class="button small" id="testSourceButton" type="button">ทดสอบ</button>
+          <button class="button" id="cancelSource" type="button">ยกเลิก</button>
+          <button class="button primary" type="submit">เพิ่มฐาน</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const state = {
+        csrf: "",
+        settings: null,
+        sources: [],
+        editingSource: null,
+        page: "home",
+        refreshTimer: null,
+        dashboardRequestId: 0
+      };
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const apiUrl = (action, query = "") => `api.php?action=${encodeURIComponent(action)}${query}`;
+      const numberFormat = new Intl.NumberFormat("th-TH", { maximumFractionDigits: 2 });
+      const syncTables = [
+        ["ovst", "จำนวนครั้งรับบริการ"], ["vn_stat", "สถิติผู้ป่วยนอก"],
+        ["an_stat", "สถิติผู้ป่วยใน"], ["opdscreen", "คัดกรองผู้ป่วยนอก"],
+        ["opitemrece", "รายการค่าใช้จ่าย"], ["ipt", "ข้อมูล Admit"],
+        ["ovstdiag", "การวินิจฉัย"], ["ovst_doctor_diag", "วินิจฉัยโดยแพทย์"],
+        ["lab_order", "รายการตรวจ Lab"], ["lab_head", "ผลตรวจ Lab"],
+        ["er_regist", "ข้อมูลห้องฉุกเฉิน"], ["patient", "ทะเบียนผู้ป่วย"],
+        ["person", "ทะเบียนบุคคล"]
+      ];
+
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = text;
+        return node;
+      }
+
+      async function request(action, options = {}, query = "") {
+        const headers = new Headers(options.headers || {});
+        if (options.method && options.method !== "GET") {
+          headers.set("Content-Type", "application/json");
+          headers.set("X-CSRF-Token", state.csrf);
+        }
+        const response = await fetch(apiUrl(action, query), {
+          ...options,
+          headers,
+          credentials: "same-origin",
+          cache: "no-store"
+        });
+        let data;
+        try {
+          data = await response.json();
+        } catch {
+          throw new Error(`เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง (${response.status})`);
+        }
+        if (!response.ok) {
+          if (response.status === 401) showLogin(data.error);
+          const error = new Error(data.error || `คำขอไม่สำเร็จ (${response.status})`);
+          error.code = data.code;
+          throw error;
+        }
+        return data;
+      }
+
+      function showLogin(message = "") {
+        clearInterval(state.refreshTimer);
+        $("#app").hidden = true;
+        $("#loginGate").hidden = false;
+        $("#loginMessage").textContent = message;
+        $("#loginPassword").focus();
+      }
+
+      function setMessage(node, message, kind = "") {
+        node.textContent = message;
+        node.className = `form-message${kind ? ` ${kind}` : ""}`;
+      }
+
+      function formatNumber(value) {
+        if (value === null || value === undefined || value === "") return "—";
+        const number = Number(value);
+        return Number.isFinite(number) ? numberFormat.format(number) : String(value);
+      }
+
+      function formatTime(value) {
+        if (!value) return "—";
+        const date = new Date(value);
+        return Number.isNaN(date.getTime())
+          ? value
+          : new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(date);
+      }
+
+      function setHomeStatus(message, kind = "") {
+        const node = $("#homeStatus");
+        node.textContent = message;
+        node.className = `status-pill${kind ? ` ${kind}` : ""}`;
+      }
+
+      async function boot() {
+        try {
+          const data = await request("bootstrap");
+          state.csrf = data.csrf;
+          if (!data.authenticated) {
+            showLogin();
+            return;
+          }
+          await enterApp();
+        } catch (error) {
+          if (error.code === "APP_NOT_CONFIGURED" || error.code === "APP_CONFIG_INVALID") {
+            $("#setupMessage").textContent = error.message;
+            $("#setupGate").hidden = false;
+          } else {
+            $("#setupMessage").textContent = `${error.message}. ตรวจสอบว่า PHP server เปิดใช้งานและมีไฟล์ api.php`;
+            $("#setupGate").hidden = false;
+          }
+        }
+      }
+
+      async function enterApp() {
+        $("#loginGate").hidden = true;
+        $("#setupGate").hidden = true;
+        $("#app").hidden = false;
+        await loadSettings();
+        showHome();
+      }
+
+      async function loadSettings() {
+        state.settings = await request("settings");
+        state.sources = state.settings.sources || [];
+        renderConnectionDetails();
+        fillSettingsForm();
+      }
+
+      function renderConnectionDetails() {
+        const root = $("#connectionDetails");
+        root.replaceChildren();
+        const main = state.settings?.main || {};
+        const details = [
+          ["ฐาน OPD", main.host ? `${main.host}:${main.port}/${main.database}` : "ยังไม่ได้ตั้งค่า"],
+          ["ฐาน Sync", `${state.sources.length} เครื่อง`],
+          ["รอบรีเฟรช", `${state.settings?.refreshMinutes || 5} นาที`]
+        ];
+        for (const [label, value] of details) {
+          const item = el("span");
+          item.append(el("strong", "", `${label}: `), document.createTextNode(value));
+          root.append(item);
+        }
+      }
+
+      function showHome() {
+        state.page = "home";
+        clearInterval(state.refreshTimer);
+        $("#homeView").hidden = false;
+        $("#dashboardView").hidden = true;
+        const main = state.settings?.main || {};
+        if (!main.host) setHomeStatus("ยังไม่ได้ตั้งค่าฐานข้อมูล");
+        else setHomeStatus("ตั้งค่าฐานข้อมูลแล้ว", "ok");
+      }
+
+      function openDashboard(type) {
+        state.page = type;
+        $("#homeView").hidden = true;
+        $("#dashboardView").hidden = false;
+        $("#dashboardTitle").textContent = type === "sync" ? "HOSxP Data Sync Status" : "OPD Pathiu";
+        $("#dashboardSubtitle").textContent = type === "sync"
+          ? "เปรียบเทียบข้อมูลจริงระหว่าง Master / Slave"
+          : "ยอดผู้ป่วยและสถิติโรงพยาบาล · ข้อมูลจากฐานข้อมูลจริง";
+        $("#refreshSelect").value = String(state.settings?.refreshMinutes || 5);
+        loadDashboard();
+        scheduleRefresh();
+      }
+
+      function scheduleRefresh() {
+        clearInterval(state.refreshTimer);
+        const minutes = Number(state.settings?.refreshMinutes || 5);
+        state.refreshTimer = setInterval(() => {
+          if (!document.hidden && state.page !== "home") loadDashboard();
+        }, minutes * 60 * 1000);
+      }
+
+      async function loadDashboard() {
+        const requestId = ++state.dashboardRequestId;
+        const kind = state.page;
+        const stateLabel = $("#dashboardState");
+        if (!$("#dashboardContent").childElementCount) {
+          stateLabel.textContent = "กำลังอ่านข้อมูลจากฐานข้อมูล…";
+          stateLabel.className = "data-state";
+        } else {
+          stateLabel.textContent = "กำลังอัปเดตข้อมูล…";
+          stateLabel.className = "data-state";
+        }
+        try {
+          const data = await request("dashboard", {}, `&type=${encodeURIComponent(kind)}`);
+          if (state.page !== kind || requestId !== state.dashboardRequestId) return;
+          if (kind === "opd") {
+            if (!data.ok) {
+              stateLabel.textContent = `เชื่อมต่อฐานข้อมูลไม่สำเร็จ: ${data.error}`;
+              stateLabel.className = "data-state error";
+              $("#dashboardContent").replaceChildren(connectionError(data.error));
+            } else {
+              stateLabel.textContent = `● เชื่อมต่อฐานข้อมูลแล้ว · อัปเดต ${formatTime(data.updatedAt)}`;
+              stateLabel.className = "data-state success";
+              renderOpd(data.metrics);
+            }
+          } else {
+            stateLabel.textContent = `สถานะล่าสุด · ${formatTime(data.updatedAt)}`;
+            stateLabel.className = "data-state";
+            renderSync(data.results || []);
+          }
+        } catch (error) {
+          if (state.page === kind && requestId === state.dashboardRequestId) {
+            stateLabel.textContent = error.message;
+            stateLabel.className = "data-state error";
+          }
+        }
+      }
+
+      function connectionError(message) {
+        const box = el("section", "card callout");
+        box.append(el("h2", "", "เชื่อมต่อฐานข้อมูลไม่สำเร็จ"), el("p", "", message));
+        const settings = el("button", "button primary", "ตั้งค่าการเชื่อมต่อ");
+        settings.type = "button";
+        settings.addEventListener("click", openSettings);
+        box.append(settings);
+        return box;
+      }
+
+      function metricTile(label, value, color) {
+        const tile = el("article", "card metric-card");
+        tile.style.setProperty("--accent", color);
+        tile.append(el("div", "metric-label", label), el("div", "metric-value", formatNumber(value)));
+        return tile;
+      }
+
+      function renderOpd(metrics) {
+        const content = $("#dashboardContent");
+        content.replaceChildren();
+        const totals = el("div", "metric-grid");
+        [
+          ["ผู้มาใช้บริการวันนี้", metrics.visits_today, "#5794f2"],
+          ["ค่าใช้จ่าย OPD วันนี้", metrics["ค่าใช้จ่าย OPD วันนี้"], "#73bf69"],
+          ["ค่าใช้จ่าย IPD วันนี้", metrics["ค่าใช้จ่าย IPD วันนี้"], "#c171dc"],
+          ["IPD รับใหม่", metrics["IPD รับใหม่"], "#3274d9"],
+          ["รวม Admit เดือนนี้", metrics["รวม Admit เดือนนี้"], "#e66f25"]
+        ].forEach(([label, value, color]) => totals.append(metricTile(label, value, color)));
+        content.append(totals);
+
+        const pairs = el("div", "pair-grid");
+        [
+          ["Diag", "Diag ครบ", "Diag ไม่ครบ"],
+          ["Authen Code", "Authen Code ครบ", "Authen Code ไม่ครบ"],
+          ["Claim Code เบิกจ่าย", "Claim Code เบิกจ่ายครบ", "Claim Code เบิกจ่ายไม่ครบ"]
+        ].forEach(([title, complete, incomplete]) => {
+          const card = el("article", "card pair-card");
+          card.append(el("h3", "", title));
+          const values = el("div", "pair-values");
+          [[complete, metrics[complete], "#44cd9e"], [incomplete, metrics[incomplete], "#ff6969"]]
+            .forEach(([label, value, color]) => {
+              const item = el("div", "pair-value");
+              item.append(el("span", "", label.replace(title, "").trim() || label), el("strong", "", formatNumber(value)));
+              item.lastChild.style.color = color;
+              values.append(item);
+            });
+          card.append(values);
+          pairs.append(card);
+        });
+        content.append(pairs);
+
+        const charts = el("div", "chart-grid");
+        [
+          ["OPD", "จำนวนผู้รับบริการแยก OPD", "#53a0f4"],
+          ["จำนวนผู้รับบริการ ตามห้องตรวจ", "จำนวนผู้รับบริการ ตามห้องตรวจ", "#44cd9e"],
+          ["จำนวนผู้รับบริการ ตามสิทธิ์", "จำนวนผู้รับบริการ ตามสิทธิ์", "#c171dc"],
+          ["ผู้ป่วยในตามหอผู้ป่วย", "ผู้ป่วยในตามหอผู้ป่วย", "#f2b84b"],
+          ["OPD TOP 10 DRUG", "OPD TOP 10 DRUG · มูลค่า", "#53a0f4"]
+        ].forEach(([key, title, color]) => charts.append(barChart(title, metrics[key] || [], color)));
+        const lastMetric = el("div", "metric-grid");
+        lastMetric.append(metricTile("TOP Doctor DxTxt", metrics["TOP Doctor DxTxt"], "#f2b84b"));
+        content.append(charts, lastMetric);
+      }
+
+      function barChart(title, rows, color) {
+        const card = el("section", "card chart-card");
+        card.append(el("h2", "", title));
+        const list = el("div", "chart-list");
+        if (!Array.isArray(rows) || rows.length === 0) {
+          list.append(el("div", "empty-chart", "ไม่มีข้อมูล"));
+        } else {
+          const max = Math.max(1, ...rows.map(row => Number(row.value) || 0));
+          rows.forEach(row => {
+            const line = el("div", "bar-row");
+            line.append(el("span", "bar-label", row.label));
+            const track = el("div", "bar-track");
+            const fill = el("div", "bar-fill");
+            fill.style.width = `${Math.min(100, Math.max(1, (Number(row.value) || 0) / max * 100))}%`;
+            fill.style.setProperty("--bar-color", color);
+            track.append(fill);
+            line.append(track, el("span", "bar-value", formatNumber(row.value)));
+            list.append(line);
+          });
+        }
+        card.append(list);
+        return card;
+      }
+
+      function renderSync(results) {
+        const content = $("#dashboardContent");
+        content.replaceChildren();
+        if (!results.length) {
+          const box = el("section", "card callout");
+          box.append(el("h2", "", "ยังไม่มีฐานข้อมูลสำหรับ Sync"));
+          box.append(el("p", "", "เพิ่มข้อมูลการเชื่อมต่อ Master / Slave เพื่อเปรียบเทียบจำนวนข้อมูลจากฐานจริง"));
+          const button = el("button", "button primary", "⚙ ตั้งค่าฐานข้อมูล Sync");
+          button.type = "button";
+          button.addEventListener("click", openSettings);
+          box.append(button);
+          content.append(box);
+          return;
+        }
+
+        const wrap = el("div", "sync-table-wrap");
+        const table = el("table", "sync-table");
+        const thead = document.createElement("thead");
+        const headRow = document.createElement("tr");
+        headRow.append(el("th", "", "Table"));
+        results.forEach(source => {
+          const th = document.createElement("th");
+          const heading = el("span", "source-heading");
+          heading.append(el("span", "", source.name), el("small", "", source.host || ""));
+          const sourceStatus = el("span", `source-state${source.ok ? "" : " offline"}`,
+            source.ok ? "● เชื่อมต่อแล้ว" : "● ขาดการเชื่อมต่อ");
+          heading.append(sourceStatus);
+          th.append(heading);
+          headRow.append(th);
+        });
+        thead.append(headRow);
+        table.append(thead);
+        const tbody = document.createElement("tbody");
+
+        function addSection(title) {
+          const row = el("tr", "section-row");
+          const th = document.createElement("th");
+          th.colSpan = results.length + 1;
+          th.textContent = title;
+          row.append(th);
+          tbody.append(row);
+        }
+
+        function addMetricRow(label, key) {
+          const row = document.createElement("tr");
+          row.append(el("th", "", label));
+          const vals = results.map(source => {
+            if (!source.ok) return { text: "เชื่อมต่อไม่ได้", error: true };
+            const metrics = source.metrics?.metrics || {};
+            return { text: metrics[key] ?? "—" };
+          });
+          const numbers = vals.filter(item => !item.error && item.text !== "—").map(item => String(item.text));
+          const match = numbers.length === results.length && numbers.every(value => value === numbers[0]);
+          vals.forEach(value => {
+            const td = document.createElement("td");
+            td.textContent = typeof value.text === "string" && value.text !== "—" ? formatNumber(value.text) : value.text;
+            td.className = value.error ? "offline" : numbers.length < results.length ? "" : match ? "match" : "mismatch";
+            row.append(td);
+          });
+          tbody.append(row);
+        }
+
+        addMetricRow("ผู้มาใช้บริการวันนี้", "visits_today");
+        addSection("Replication");
+        addMetricRow("Master log file", "Master log file");
+        addMetricRow("Master log position", "Master log position");
+        addSection("COUNT-MASTER");
+        syncTables.forEach(([key, label]) => addMetricRow(label, key));
+        table.append(tbody);
+        wrap.append(table);
+        content.append(wrap);
+        const errors = results.filter(source => !source.ok);
+        errors.forEach(source => content.append(el("p", "data-state error", `${source.name}: ${source.error}`)));
+      }
+
+      function fillSettingsForm() {
+        if (!state.settings) return;
+        const main = state.settings.main || {};
+        $("#mainHost").value = main.host || "";
+        $("#mainPort").value = main.port || "3306";
+        $("#mainDatabase").value = main.database || "hos";
+        $("#mainUsername").value = main.username || "";
+        $("#mainPassword").value = "";
+        $("#mainTls").checked = Boolean(main.useTls);
+        $("#mainTlsCa").value = main.tlsCa || "";
+        $("#settingsRefresh").value = String(state.settings.refreshMinutes || 5);
+        $("#refreshSelect").value = String(state.settings.refreshMinutes || 5);
+        renderSourceList();
+      }
+
+      function readMainConfig() {
+        return {
+          host: $("#mainHost").value.trim(),
+          port: $("#mainPort").value.trim(),
+          database: $("#mainDatabase").value.trim(),
+          username: $("#mainUsername").value.trim(),
+          password: $("#mainPassword").value,
+          useTls: $("#mainTls").checked,
+          tlsCa: $("#mainTlsCa").value.trim()
+        };
+      }
+
+      function renderSourceList() {
+        const list = $("#sourceList");
+        list.replaceChildren();
+        if (!state.sources.length) {
+          list.append(el("p", "muted", "ยังไม่มีฐานข้อมูล Sync เพิ่ม Master หรือ Slave เพื่อเริ่มเปรียบเทียบ"));
+          return;
+        }
+        state.sources.forEach((source, index) => {
+          const item = el("div", "source-item");
+          const detail = document.createElement("div");
+          detail.append(el("strong", "", source.name), el("span", "", `${source.config.host}:${source.config.port}/${source.config.database}`));
+          const actions = el("div", "source-actions");
+          const edit = el("button", "button small", "แก้ไข");
+          edit.type = "button";
+          edit.addEventListener("click", () => openSourceForm(index));
+          const remove = el("button", "button small danger", "ลบ");
+          remove.type = "button";
+          remove.addEventListener("click", () => {
+            if (confirm(`ลบฐานข้อมูล "${source.name}" ออกจากรายการ Sync หรือไม่?`)) {
+              state.sources.splice(index, 1);
+              renderSourceList();
+            }
+          });
+          actions.append(edit, remove);
+          item.append(detail, actions);
+          list.append(item);
+        });
+      }
+
+      function openSettings() {
+        setMessage($("#settingsMessage"), "");
+        setMessage($("#mainTestMessage"), "รหัสผ่านจะไม่แสดงหลังบันทึก");
+        if (!state.settings) {
+          loadSettings().then(() => {
+            state.sources = JSON.parse(JSON.stringify(state.settings.sources || []));
+            fillSettingsForm();
+            $("#settingsOverlay").hidden = false;
+          }).catch(error => setMessage($("#settingsMessage"), error.message, "error"));
+        } else {
+          state.sources = JSON.parse(JSON.stringify(state.settings.sources || []));
+          fillSettingsForm();
+          $("#settingsOverlay").hidden = false;
+        }
+      }
+
+      function closeSettings() {
+        $("#settingsOverlay").hidden = true;
+        $("#sourceOverlay").hidden = true;
+        setMessage($("#settingsMessage"), "");
+        $("#mainPassword").value = "";
+        if (state.settings) {
+          state.sources = JSON.parse(JSON.stringify(state.settings.sources || []));
+        }
+      }
+
+      function openSourceForm(index = -1) {
+        state.editingSource = index;
+        const source = index >= 0 ? state.sources[index] : null;
+        const seed = state.settings?.main || {};
+        $("#sourceTitle").textContent = source ? `แก้ไข ${source.name}` : "เพิ่มฐานข้อมูล Sync";
+        $("#sourceName").value = source?.name || (state.sources.length ? `Slave ${state.sources.length}` : "Master");
+        $("#sourceHost").value = source?.config.host || seed.host || "";
+        $("#sourcePort").value = source?.config.port || seed.port || "3306";
+        $("#sourceDatabase").value = source?.config.database || seed.database || "hos";
+        $("#sourceUsername").value = source?.config.username || seed.username || "";
+        $("#sourcePassword").value = "";
+        $("#sourceTls").checked = source ? Boolean(source.config.useTls) : true;
+        $("#sourceTlsCa").value = source?.config.tlsCa || "";
+        setMessage($("#sourceMessage"), "");
+        $("#sourceOverlay").hidden = false;
+        $("#sourceName").focus();
+      }
+
+      function readSourceForm() {
+        return {
+          name: $("#sourceName").value.trim(),
+          id: state.editingSource >= 0 ? state.sources[state.editingSource].id : "",
+          config: {
+            host: $("#sourceHost").value.trim(),
+            port: $("#sourcePort").value.trim(),
+            database: $("#sourceDatabase").value.trim(),
+            username: $("#sourceUsername").value.trim(),
+            password: $("#sourcePassword").value,
+            useTls: $("#sourceTls").checked,
+            tlsCa: $("#sourceTlsCa").value.trim()
+          }
+        };
+      }
+
+      async function testConnection(target, config, id = "") {
+        const data = target === "source" ? { target, id, config } : { target, ...config };
+        return request("test-connection", { method: "POST", body: JSON.stringify(data) });
+      }
+
+      async function saveSettings(event) {
+        event.preventDefault();
+        const submit = $("#settingsForm button[type=submit]");
+        submit.disabled = true;
+        setMessage($("#settingsMessage"), "กำลังบันทึกการตั้งค่า…");
+        try {
+          await request("save-settings", {
+            method: "POST",
+            body: JSON.stringify({
+              main: readMainConfig(),
+              sources: state.sources,
+              refreshMinutes: Number($("#settingsRefresh").value)
+            })
+          });
+          await loadSettings();
+          setMessage($("#settingsMessage"), "บันทึกและเข้ารหัสการตั้งค่าเรียบร้อย", "success");
+          setTimeout(() => {
+            closeSettings();
+            renderConnectionDetails();
+            if (state.page !== "home") {
+              scheduleRefresh();
+              loadDashboard();
+            } else showHome();
+          }, 450);
+        } catch (error) {
+          setMessage($("#settingsMessage"), error.message, "error");
+        } finally {
+          submit.disabled = false;
+        }
+      }
+
+      $("#loginForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        const button = $("#loginForm button[type=submit]");
+        button.disabled = true;
+        setMessage($("#loginMessage"), "");
+        try {
+          const data = await request("login", {
+            method: "POST",
+            body: JSON.stringify({ password: $("#loginPassword").value })
+          });
+          state.csrf = data.csrf;
+          $("#loginPassword").value = "";
+          await enterApp();
+        } catch (error) {
+          setMessage($("#loginMessage"), error.message, "error");
+        } finally {
+          button.disabled = false;
+        }
+      });
+
+      $("#logoutButton").addEventListener("click", async () => {
+        try {
+          await request("logout", { method: "POST", body: "{}" });
+          state.settings = null;
+          state.sources = [];
+          showLogin("ออกจากระบบแล้ว");
+        } catch (error) {
+          showLogin(error.message);
+        }
+      });
+
+      document.querySelectorAll("[data-dashboard]").forEach(button => {
+        button.addEventListener("click", () => openDashboard(button.dataset.dashboard));
+      });
+      $("#settingsButton").addEventListener("click", openSettings);
+      $("#homeSettingsButton").addEventListener("click", openSettings);
+      $("#closeSettings").addEventListener("click", closeSettings);
+      $("#cancelSettings").addEventListener("click", closeSettings);
+      $("#settingsForm").addEventListener("submit", saveSettings);
+      $("#addSourceButton").addEventListener("click", () => {
+        if (state.sources.length >= 10) {
+          setMessage($("#settingsMessage"), "เพิ่มฐานข้อมูล Sync ได้ไม่เกิน 10 เครื่อง", "error");
+          return;
+        }
+        openSourceForm();
+      });
+      $("#closeSource").addEventListener("click", () => { $("#sourceOverlay").hidden = true; });
+      $("#cancelSource").addEventListener("click", () => { $("#sourceOverlay").hidden = true; });
+      $("#sourceForm").addEventListener("submit", event => {
+        event.preventDefault();
+        const source = readSourceForm();
+        if (!source.name || !source.config.host || !source.config.username) {
+          setMessage($("#sourceMessage"), "กรุณากรอกชื่อ, Host และ Username", "error");
+          return;
+        }
+        const duplicate = state.sources.some((item, index) =>
+          index !== state.editingSource && item.name.toLocaleLowerCase() === source.name.toLocaleLowerCase());
+        if (duplicate) {
+          setMessage($("#sourceMessage"), "ชื่อฐานข้อมูลซ้ำกัน กรุณาใช้ชื่ออื่น", "error");
+          return;
+        }
+        if (state.editingSource >= 0) state.sources[state.editingSource] = source;
+        else state.sources.push(source);
+        renderSourceList();
+        $("#sourceOverlay").hidden = true;
+      });
+      $("#testMainButton").addEventListener("click", async () => {
+        const button = $("#testMainButton");
+        button.disabled = true;
+        setMessage($("#mainTestMessage"), "กำลังทดสอบ SELECT 1…");
+        try {
+          const result = await testConnection("main", readMainConfig());
+          setMessage($("#mainTestMessage"), result.message, "success");
+        } catch (error) {
+          setMessage($("#mainTestMessage"), error.message, "error");
+        } finally {
+          button.disabled = false;
+        }
+      });
+      $("#testSourceButton").addEventListener("click", async () => {
+        const button = $("#testSourceButton");
+        button.disabled = true;
+        setMessage($("#sourceMessage"), "กำลังทดสอบ SELECT 1…");
+        try {
+          const source = readSourceForm();
+          const result = await testConnection("source", source.config, source.id);
+          setMessage($("#sourceMessage"), result.message, "success");
+        } catch (error) {
+          setMessage($("#sourceMessage"), error.message, "error");
+        } finally {
+          button.disabled = false;
+        }
+      });
+      $("#refreshButton").addEventListener("click", loadDashboard);
+      $("#backButton").addEventListener("click", showHome);
+      $("#refreshSelect").addEventListener("change", async () => {
+        if (!state.settings) return;
+        state.settings.refreshMinutes = Number($("#refreshSelect").value);
+        $("#settingsRefresh").value = String(state.settings.refreshMinutes);
+        scheduleRefresh();
+        try {
+          await request("save-settings", {
+            method: "POST",
+            body: JSON.stringify({
+              main: readMainConfigFromSettings(),
+              sources: state.sources,
+              refreshMinutes: state.settings.refreshMinutes
+            })
+          });
+          await loadSettings();
+        } catch (error) {
+          $("#dashboardState").textContent = error.message;
+          $("#dashboardState").className = "data-state error";
+        }
+      });
+
+      function readMainConfigFromSettings() {
+        const main = state.settings?.main || {};
+        return {
+          host: main.host || "",
+          port: main.port || "3306",
+          database: main.database || "hos",
+          username: main.username || "",
+          password: "",
+          useTls: Boolean(main.useTls),
+          tlsCa: main.tlsCa || ""
+        };
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>

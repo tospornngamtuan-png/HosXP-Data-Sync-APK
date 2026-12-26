@@ -1,0 +1,24 @@
+plugins {
+    id 'com.android.application'
+}
+
+layout.buildDirectory = file("$rootDir/build-output/app")
+
+android {
+    namespace 'com.pathiu.hosxpmonitor'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.pathiu.hosxpmonitor'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+}
+
+dependencies {
+    implementation 'org.mariadb.jdbc:mariadb-java-client:3.5.3'
+    implementation 'androidx.work:work-runtime:2.10.0'
+    implementation 'androidx.core:core:1.15.0'
+}

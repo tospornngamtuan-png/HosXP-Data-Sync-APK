@@ -1,0 +1,21 @@
+# Gradle and Android build output
+.gradle/
+**/build/
+build-output/
+local.properties
+*.iml
+
+# IDE and local machine settings
+.idea/
+.vscode/
+
+# Signing material and packaged binaries
+*.jks
+*.keystore
+*.apk
+*.aab
+
+# Local web dashboard configuration and stored database settings
+web-dashboard/app-config.php
+web-dashboard/storage/*
+!web-dashboard/storage/.gitkeep
